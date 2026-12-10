@@ -1,0 +1,131 @@
+@model TechForgePC.ViewModels.CatalogViewModel
+@{
+    ViewData["Title"] = "PC Components Catalog";
+}
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        <div class="card cyber-card p-3">
+            <h5 class="fw-bold mb-3"><i class="bi bi-funnel me-2"></i>Filters</h5>
+            <form method="get" asp-action="Index">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Search</label>
+                    <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Ryzen, RTX, DDR5..." />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Category</label>
+                    <select name="categoryId" class="form-select form-select-sm">
+                        <option value="">All Categories</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Brand</label>
+                    <select name="brand" class="form-select form-select-sm">
+                        <option value="">All Brands</option>
+                        @foreach (var b in Model.Brands)
+                        {
+                            <option value="@b" selected="@(Model.Brand == b)">@b</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Min TND</label>
+                        <input type="number" name="minPrice" value="@Model.MinPrice" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Max TND</label>
+                        <input type="number" name="maxPrice" value="@Model.MaxPrice" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Socket</label>
+                    <select name="socket" class="form-select form-select-sm">
+                        <option value="">Any Socket</option>
+                        @foreach (var s in Model.Sockets)
+                        {
+                            <option value="@s" selected="@(Model.Socket == s)">@s</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Memory Type</label>
+                    <select name="memoryType" class="form-select form-select-sm">
+                        <option value="">Any Memory</option>
+                        @foreach (var m in Model.MemoryTypes)
+                        {
+                            <option value="@m" selected="@(Model.MemoryType == m)">@m</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Sort By</label>
+                    <select name="sortBy" class="form-select form-select-sm">
+                        <option value="popular" selected="@(Model.SortBy == "popular")">Most Popular</option>
+                        <option value="price_asc" selected="@(Model.SortBy == "price_asc")">Price: Low to High</option>
+                        <option value="price_desc" selected="@(Model.SortBy == "price_desc")">Price: High to Low</option>
+                        <option value="rating" selected="@(Model.SortBy == "rating")">Top Rated</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-cyber btn-sm w-100">Apply Filters</button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 mt-2">Reset</a>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0">Catalog (@Model.TotalItems items)</h4>
+        </div>
+        <div class="row g-3">
+            @foreach (var p in Model.Products)
+            {
+                <div class="col-md-6 col-xl-4">
+                    <div class="card cyber-card h-100">
+                        <img src="@p.ImageUrl" class="card-img-top" alt="@p.Name" style="height: 170px; object-fit: cover;">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <small class="text-muted">@p.Category?.Name • @p.Brand</small>
+                                <span id="stock-badge-@p.Id" class="badge @(p.StockQuantity <= 3 ? "bg-danger" : "bg-success")">
+                                    @(p.StockQuantity <= 3 ? $"Only {p.StockQuantity} left!" : $"{p.StockQuantity} in stock")
+                                </span>
+                            </div>
+                            <h6 class="fw-bold">@p.Name</h6>
+                            <small class="text-warning mb-2"><i class="bi bi-star-fill"></i> @p.AverageRating (@p.ReviewCount)</small>
+                            <div class="mt-auto">
+                                <div class="fw-bold fs-5 mb-2" style="color: var(--tf-accent);">@p.Price.ToString("N2") TND</div>
+                                <div class="d-flex gap-1">
+                                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary flex-grow-1">Details</a>
+                                    <form asp-controller="Cart" asp-action="Add" method="post">
+                                        <input type="hidden" name="productId" value="@p.Id" />
+                                        <button type="submit" class="btn btn-sm btn-cyber"><i class="bi bi-cart-plus"></i></button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleCompare(@p.Id)"><i class="bi bi-columns-gap"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Pagination -->
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@Model.Search" asp-route-categoryId="@Model.CategoryId" asp-route-brand="@Model.Brand" asp-route-sortBy="@Model.SortBy">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>

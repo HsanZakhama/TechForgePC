@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TechForgePC.Tests/TechForgePC.Tests.csproj" />
+  <Project Path="TechForgePC/TechForgePC.csproj" />
+</Solution>

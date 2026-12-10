@@ -1,0 +1,87 @@
+@model TechForgePC.Models.Product
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card cyber-card p-3">
+            <img src="@Model.ImageUrl" class="img-fluid rounded" alt="@Model.Name" />
+        </div>
+    </div>
+    <div class="col-md-7">
+        <span class="badge bg-secondary mb-2">@Model.Category?.Name • @Model.Brand</span>
+        <h2 class="fw-bold">@Model.Name</h2>
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <span class="fs-3 fw-bold" style="color: var(--tf-accent);">@Model.Price.ToString("N2") TND</span>
+            <span id="stock-badge-@Model.Id" class="badge @(Model.StockQuantity <= 3 ? "bg-danger" : "bg-success")">
+                @(Model.StockQuantity <= 3 ? $"Only {Model.StockQuantity} left!" : $"{Model.StockQuantity} in stock")
+            </span>
+        </div>
+        <p class="text-muted">@Model.Description</p>
+
+        <form asp-controller="Cart" asp-action="Add" method="post" class="d-flex gap-2 mb-4">
+            <input type="hidden" name="productId" value="@Model.Id" />
+            <input type="number" name="quantity" value="1" min="1" max="@Math.Max(1, Model.StockQuantity)" class="form-control" style="width: 90px;" />
+            <button type="submit" class="btn btn-cyber px-4"><i class="bi bi-cart-plus me-2"></i>Add to Cart</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleCompare(@Model.Id)"><i class="bi bi-columns-gap me-1"></i>Compare</button>
+        </form>
+
+        @if (Model.Specification != null)
+        {
+            <h5 class="fw-bold mt-4">Hardware Specifications</h5>
+            <table class="table table-sm table-bordered">
+                <tbody>
+                    @if (!string.IsNullOrEmpty(Model.Specification.Socket)) { <tr><th>Socket</th><td>@Model.Specification.Socket</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Specification.MemoryType)) { <tr><th>Memory Type</th><td>@Model.Specification.MemoryType</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Specification.FormFactor)) { <tr><th>Form Factor</th><td>@Model.Specification.FormFactor</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Specification.CoresThreads)) { <tr><th>Cores / Threads</th><td>@Model.Specification.CoresThreads</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Specification.ClockSpeed)) { <tr><th>Clock Speed</th><td>@Model.Specification.ClockSpeed</td></tr> }
+                    @if (!string.IsNullOrEmpty(Model.Specification.MemoryCapacity)) { <tr><th>Capacity</th><td>@Model.Specification.MemoryCapacity</td></tr> }
+                    <tr><th>Wattage / TDP</th><td>@Model.Specification.WattageTDP W</td></tr>
+                    <tr><th>Performance Score</th><td>@Model.Specification.PerformanceScore / 100</td></tr>
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<hr class="my-5" />
+<h4 class="fw-bold mb-3">Customer Reviews (@Model.Reviews.Count)</h4>
+@if (User.Identity?.IsAuthenticated == true && (ViewBag.CanReview as bool? ?? false))
+{
+    <form asp-action="AddReview" method="post" class="card cyber-card p-3 mb-4">
+        <input type="hidden" name="productId" value="@Model.Id" />
+        <div class="row g-2">
+            <div class="col-md-2">
+                <select name="rating" class="form-select">
+                    <option value="5">5 Stars</option>
+                    <option value="4">4 Stars</option>
+                    <option value="3">3 Stars</option>
+                    <option value="2">2 Stars</option>
+                    <option value="1">1 Star</option>
+                </select>
+            </div>
+            <div class="col-md-8">
+                <input type="text" name="comment" class="form-control" placeholder="Write your review..." required />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-cyber w-100">Submit</button>
+            </div>
+        </div>
+    </form>
+}
+else if (User.Identity?.IsAuthenticated == true)
+{
+    <p class="text-muted small mb-3"><i class="bi bi-info-circle me-1"></i>Only verified buyers who have purchased this component can leave a review.</p>
+}
+@foreach (var r in Model.Reviews.OrderByDescending(x => x.CreatedAt))
+{
+    <div class="card cyber-card p-3 mb-2">
+        <div class="d-flex justify-content-between">
+            <strong>@(r.User?.FullName ?? "Customer")</strong>
+            <span class="text-warning">@r.Rating / 5 ★</span>
+        </div>
+        <p class="mb-0 mt-1">@r.Comment</p>
+    </div>
+}

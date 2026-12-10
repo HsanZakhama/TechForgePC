@@ -1,0 +1,28 @@
+@model TechForgePC.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="card cyber-card p-4 mx-auto" style="max-width: 440px;">
+    <h3 class="fw-bold mb-3 text-center">Sign In to TechForge PC</h3>
+    <form asp-action="Login" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" />
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label">Remember me</label>
+        </div>
+        <button type="submit" class="btn btn-cyber w-100">Login</button>
+    </form>
+    <div class="text-center mt-3 small text-muted">
+        Demo Admin: <code>admin@techforge.tn</code> / <code>Admin@123!</code><br />
+        Demo Student: <code>student@isimg.tn</code> / <code>Student@123!</code>
+    </div>
+</div>

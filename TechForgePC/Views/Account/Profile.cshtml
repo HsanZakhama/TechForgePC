@@ -1,0 +1,83 @@
+@model TechForgePC.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card cyber-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person-gear me-2"></i>Personal & Shipping Info</h5>
+            <form asp-action="UpdateProfile" method="post">
+                <div class="mb-2"><label class="form-label small">Full Name</label><input asp-for="FullName" class="form-control form-control-sm" /></div>
+                <div class="mb-2"><label class="form-label small">Email</label><input asp-for="Email" class="form-control form-control-sm" readonly /></div>
+                <div class="mb-2"><label class="form-label small">Phone</label><input asp-for="PhoneNumber" class="form-control form-control-sm" /></div>
+                <div class="mb-2"><label class="form-label small">Address</label><input asp-for="Address" class="form-control form-control-sm" /></div>
+                <div class="row g-2 mb-3">
+                    <div class="col-8"><label class="form-label small">City</label><input asp-for="City" class="form-control form-control-sm" /></div>
+                    <div class="col-4"><label class="form-label small">Postal</label><input asp-for="PostalCode" class="form-control form-control-sm" /></div>
+                </div>
+                <button type="submit" class="btn btn-cyber btn-sm w-100">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card cyber-card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-box-seam me-2"></i>Order History (Live SignalR Updates)</h5>
+            @if (!Model.Orders.Any())
+            {
+                <p class="text-muted mb-0">No orders placed yet.</p>
+            }
+            else
+            {
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th>Invoice</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.Orders)
+                        {
+                            <tr>
+                                <td class="fw-bold">@o.OrderNumber</td>
+                                <td>@o.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                <td>@o.TotalAmount.ToString("N2") TND</td>
+                                <td><span id="order-status-@o.OrderNumber" class="badge bg-primary">@o.Status</span></td>
+                                <td><a asp-controller="Checkout" asp-action="DownloadInvoice" asp-route-orderNumber="@o.OrderNumber" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-pdf"></i></a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        <div class="card cyber-card p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-pc-display me-2"></i>Saved PC Builds</h5>
+            @if (!Model.SavedBuilds.Any())
+            {
+                <p class="text-muted mb-0">No saved builds yet.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var b in Model.SavedBuilds)
+                    {
+                        <a href="/Build/Details/@b.ShareCode" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span><strong>@b.Name</strong> <small class="text-muted">(@b.TotalWattage W)</small></span>
+                            <span class="badge bg-info text-dark">Code: @b.ShareCode</span>
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        storeConnection.on('ReceiveOrderStatusUpdate', (orderNumber, newStatus) => {
+            const badge = document.getElementById(`order-status-${orderNumber}`);
+            if (badge) {
+                badge.textContent = newStatus;
+                badge.className = 'badge bg-success';
+            }
+        });
+    </script>
+}

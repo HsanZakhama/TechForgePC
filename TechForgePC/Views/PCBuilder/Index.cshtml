@@ -1,0 +1,179 @@
+@model TechForgePC.ViewModels.PCBuilderViewModel
+@{
+    ViewData["Title"] = "Interactive PC Builder";
+}
+
+<h2 class="fw-bold mb-2"><i class="bi bi-tools me-2"></i>Interactive PC Builder & Compatibility Engine</h2>
+<p class="text-muted mb-4">Select your components step-by-step. Our C# engine validates socket, DDR4/DDR5, form factor, PSU wattage (+20% headroom), and estimates FPS & bottleneck.</p>
+
+<form asp-action="SaveBuild" method="post" id="builderForm">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card cyber-card p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">1. CPU (Processor)</label>
+                    <select name="cpuId" id="cpuId" class="form-select builder-select">
+                        <option value="">-- Select CPU --</option>
+                        @foreach (var p in Model.CPUs)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Specification?.Socket, @p.Specification?.WattageTDP W) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">2. Motherboard</label>
+                    <select name="moboId" id="moboId" class="form-select builder-select">
+                        <option value="">-- Select Motherboard --</option>
+                        @foreach (var p in Model.Motherboards)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Specification?.Socket, @p.Specification?.MemoryType, @p.Specification?.FormFactor) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">3. RAM (Memory)</label>
+                    <select name="ramId" id="ramId" class="form-select builder-select">
+                        <option value="">-- Select RAM --</option>
+                        @foreach (var p in Model.RAMs)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Specification?.MemoryType) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">4. GPU (Graphics Card)</label>
+                    <select name="gpuId" id="gpuId" class="form-select builder-select">
+                        <option value="">-- Select GPU --</option>
+                        @foreach (var p in Model.GPUs)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Specification?.WattageTDP W) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">5. Storage (NVMe SSD)</label>
+                    <select name="storageId" id="storageId" class="form-select builder-select">
+                        <option value="">-- Select Storage --</option>
+                        @foreach (var p in Model.Storages)
+                        {
+                            <option value="@p.Id">@p.Name — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">6. Power Supply (PSU)</label>
+                    <select name="psuId" id="psuId" class="form-select builder-select">
+                        <option value="">-- Select PSU --</option>
+                        @foreach (var p in Model.PSUs)
+                        {
+                            <option value="@p.Id">@p.Name (@p.Specification?.WattageTDP W) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">7. PC Case</label>
+                    <select name="caseId" id="caseId" class="form-select builder-select">
+                        <option value="">-- Select Case --</option>
+                        @foreach (var p in Model.Cases)
+                        {
+                            <option value="@p.Id">@p.Name (Supports: @p.Specification?.SupportedFormFactors) — @p.Price.ToString("N2") TND</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card cyber-card p-4 sticky-top" style="top: 80px;">
+                <h5 class="fw-bold mb-3">Build Analysis</h5>
+                <div id="compatStatus" class="alert alert-secondary small">Select components to check compatibility.</div>
+
+                <div class="mb-2 d-flex justify-content-between"><span>Estimated Wattage:</span><strong id="wattageText">0 W</strong></div>
+                <div class="mb-2 d-flex justify-content-between"><span>Recommended PSU:</span><strong id="psuRecText">0 W</strong></div>
+                <div class="mb-2">
+                    <span class="small text-muted">Bottleneck & FPS:</span>
+                    <div id="bottleneckText" class="fw-semibold small">-</div>
+                    <div id="fpsText" class="small text-info mt-1"></div>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between fw-bold fs-4 mb-3">
+                    <span>Total:</span>
+                    <span id="buildTotal" style="color: var(--tf-accent);">0.00 TND</span>
+                </div>
+
+                <div class="mb-2">
+                    <input type="text" name="buildName" class="form-control form-control-sm" placeholder="Name your build (e.g. Dream 1440p Rig)" />
+                </div>
+                <button type="submit" class="btn btn-cyber w-100 mb-2"><i class="bi bi-bookmark-check me-1"></i>Save & Share Build</button>
+                <button type="button" class="btn btn-outline-primary w-100" onclick="addBuildToCart()"><i class="bi bi-cart-plus me-1"></i>Add Entire Build to Cart</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        async function evaluateBuild() {
+            const params = new URLSearchParams({
+                cpuId: document.getElementById('cpuId').value,
+                moboId: document.getElementById('moboId').value,
+                ramId: document.getElementById('ramId').value,
+                gpuId: document.getElementById('gpuId').value,
+                storageId: document.getElementById('storageId').value,
+                psuId: document.getElementById('psuId').value,
+                caseId: document.getElementById('caseId').value
+            });
+
+            const res = await fetch('/PCBuilder/Evaluate?' + params.toString());
+            const data = await res.json();
+            const r = data.result;
+
+            document.getElementById('wattageText').textContent = r.totalWattage + ' W';
+            document.getElementById('psuRecText').textContent = r.recommendedPsuWattage + ' W';
+            document.getElementById('bottleneckText').textContent = r.bottleneckSummary;
+            document.getElementById('fpsText').textContent = r.estimated1080pFps !== 'N/A'
+                ? `1080p: ${r.estimated1080pFps} | 1440p: ${r.estimated1440pFps}` : '';
+            document.getElementById('buildTotal').textContent = data.totalPrice.toFixed(2) + ' TND';
+
+            const statusEl = document.getElementById('compatStatus');
+            if (r.errors.length > 0) {
+                statusEl.className = 'alert alert-danger small';
+                statusEl.innerHTML = '<strong>Compatibility Issues:</strong><ul class="mb-0 ps-3">' + r.errors.map(e => `<li>${e}</li>`).join('') + '</ul>';
+            } else if (r.warnings.length > 0) {
+                statusEl.className = 'alert alert-warning small';
+                statusEl.innerHTML = r.warnings.join('<br/>');
+            } else {
+                statusEl.className = 'alert alert-success small';
+                statusEl.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>All selected parts are 100% compatible!';
+            }
+        }
+
+        document.querySelectorAll('.builder-select').forEach(s => s.addEventListener('change', evaluateBuild));
+
+        function addBuildToCart() {
+            const ids = ['cpuId', 'moboId', 'ramId', 'gpuId', 'storageId', 'psuId', 'caseId']
+                .map(id => document.getElementById(id).value)
+                .filter(v => v !== '');
+            if (ids.length === 0) return alert('Select at least one component first.');
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/PCBuilder/AddBuildToCart';
+            ids.forEach(id => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'productIds';
+                input.value = id;
+                form.appendChild(input);
+            });
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

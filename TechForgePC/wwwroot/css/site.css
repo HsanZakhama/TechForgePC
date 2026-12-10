@@ -1,0 +1,82 @@
+:root {
+    --tf-bg: #f8fafc;
+    --tf-surface: #ffffff;
+    --tf-text: #0f172a;
+    --tf-muted: #64748b;
+    --tf-border: #e2e8f0;
+    --tf-accent: #4f46e5;
+    --tf-accent-glow: rgba(79, 70, 229, 0.25);
+}
+
+[data-theme="cyber"] {
+    --tf-bg: #090d16;
+    --tf-surface: #111827;
+    --tf-text: #f1f5f9;
+    --tf-muted: #94a3b8;
+    --tf-border: #1e293b;
+    --tf-accent: #00f5d4;
+    --tf-accent-glow: rgba(0, 245, 212, 0.25);
+}
+
+body {
+    background-color: var(--tf-bg);
+    color: var(--tf-text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.card, .modal-content, .list-group-item, .table {
+    background-color: var(--tf-surface) !important;
+    color: var(--tf-text) !important;
+    border-color: var(--tf-border) !important;
+}
+
+.text-muted {
+    color: var(--tf-muted) !important;
+}
+
+.navbar .nav-link {
+    color: var(--tf-text) !important;
+}
+
+.navbar .nav-link:hover {
+    color: var(--tf-accent) !important;
+}
+
+.cyber-card {
+    border: 1px solid var(--tf-border);
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cyber-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px var(--tf-accent-glow);
+}
+
+.btn-cyber {
+    background-color: var(--tf-accent);
+    color: #090d16;
+    font-weight: 600;
+    border: none;
+}
+
+.btn-cyber:hover {
+    opacity: 0.9;
+    color: #090d16;
+}
+
+[data-theme="light"] .btn-cyber {
+    color: #ffffff;
+}
+
+.compare-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1040;
+    background: var(--tf-surface);
+    border-top: 2px solid var(--tf-accent);
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+}

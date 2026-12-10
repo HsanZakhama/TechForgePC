@@ -1,0 +1,40 @@
+@model TechForgePC.Models.SavedBuild
+@{
+    ViewData["Title"] = Model.Name;
+    var total = Model.Items.Sum(i => i.Product?.Price ?? 0);
+}
+
+<div class="card cyber-card p-4 mx-auto" style="max-width: 850px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="badge bg-info text-dark">Share Code: @Model.ShareCode</span>
+            <h2 class="fw-bold mt-1">@Model.Name</h2>
+            <small class="text-muted">Built by @(Model.User?.FullName ?? "Guest") • @Model.TotalWattage W • Est. Bottleneck: @Model.EstimatedBottleneckPercent%</small>
+        </div>
+        <div class="text-end">
+            <div class="fs-4 fw-bold" style="color: var(--tf-accent);">@total.ToString("N2") TND</div>
+        </div>
+    </div>
+
+    <table class="table align-middle">
+        <thead><tr><th>Slot</th><th>Component</th><th class="text-end">Price</th></tr></thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td><span class="badge bg-secondary">@item.SlotType</span></td>
+                    <td>@item.Product?.Name</td>
+                    <td class="text-end">@item.Product?.Price.ToString("N2") TND</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <form asp-controller="PCBuilder" asp-action="AddBuildToCart" method="post" class="text-end">
+        @foreach (var item in Model.Items)
+        {
+            <input type="hidden" name="productIds" value="@item.ProductId" />
+        }
+        <button type="submit" class="btn btn-cyber"><i class="bi bi-cart-plus me-2"></i>Add Entire Build to Cart</button>
+    </form>
+</div>

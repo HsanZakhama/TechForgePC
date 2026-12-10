@@ -1,0 +1,134 @@
+@model TechForgePC.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<h2 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card cyber-card p-3"><small class="text-muted">Total Products</small><h3 class="fw-bold mb-0">@Model.TotalProducts</h3></div></div>
+    <div class="col-md-3"><div class="card cyber-card p-3"><small class="text-muted">Total Orders</small><h3 class="fw-bold mb-0">@Model.TotalOrders</h3></div></div>
+    <div class="col-md-3"><div class="card cyber-card p-3"><small class="text-muted">Total Revenue</small><h3 class="fw-bold mb-0 text-success">@Model.TotalRevenue.ToString("N2") TND</h3></div></div>
+    <div class="col-md-3"><div class="card cyber-card p-3"><small class="text-muted">Low Stock Alerts</small><h3 class="fw-bold mb-0 text-danger">@Model.LowStockCount</h3></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card cyber-card p-3">
+            <h6 class="fw-bold">Monthly Revenue (TND)</h6>
+            <canvas id="revenueChart" height="160"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card cyber-card p-3">
+            <h6 class="fw-bold">Top Selling Components</h6>
+            <canvas id="topProductsChart" height="160"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card cyber-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Order Management (Triggers Live SignalR Updates)</h5>
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Assembly</th><th>Status</th><th>Update</th></tr></thead>
+        <tbody>
+            @foreach (var o in Model.RecentOrders)
+            {
+                <tr>
+                    <td class="fw-bold">@o.OrderNumber</td>
+                    <td>@o.CustomerName</td>
+                    <td>@o.TotalAmount.ToString("N2") TND</td>
+                    <td>@(o.IncludeAssembly ? "Yes (+50)" : "No")</td>
+                    <td><span class="badge bg-info text-dark">@o.Status</span></td>
+                    <td>
+                        <form asp-action="UpdateOrderStatus" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="orderId" value="@o.Id" />
+                            <select name="status" class="form-select form-select-sm" style="width: 130px;">
+                                @foreach (var st in Enum.GetValues<TechForgePC.Models.OrderStatus>())
+                                {
+                                    <option value="@st" selected="@(o.Status == st)">@st</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-cyber">Save</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card cyber-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Inventory Management</h5>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Update</th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Products)
+                {
+                    <tr>
+                        <td class="fw-semibold">@p.Name</td>
+                        <td>@p.Category?.Name</td>
+                        <td>@p.Price.ToString("N2") TND</td>
+                        <td><span class="badge @(p.StockQuantity <= 3 ? "bg-danger" : "bg-success")">@p.StockQuantity</span></td>
+                        <td>
+                            <form asp-action="UpdateStock" method="post" class="d-flex gap-1">
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="number" name="stockQuantity" value="@p.StockQuantity" min="0" class="form-control form-control-sm" style="width: 80px;" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card cyber-card p-4 mb-4">
+    <h5 class="fw-bold mb-3">Add New PC Component</h5>
+    <form asp-action="CreateProduct" method="post" class="row g-2">
+        <div class="col-md-4"><input name="name" class="form-control form-control-sm" placeholder="Product Name" required /></div>
+        <div class="col-md-2"><input name="brand" class="form-control form-control-sm" placeholder="Brand" required /></div>
+        <div class="col-md-2">
+            <select name="categoryId" class="form-select form-select-sm">
+                @foreach (var c in Model.Categories) { <option value="@c.Id">@c.Name</option> }
+            </select>
+        </div>
+        <div class="col-md-2"><input name="price" type="number" step="0.01" class="form-control form-control-sm" placeholder="Price (TND)" required /></div>
+        <div class="col-md-2"><input name="stockQuantity" type="number" class="form-control form-control-sm" placeholder="Stock" required /></div>
+        <div class="col-md-3"><input name="socket" class="form-control form-control-sm" placeholder="Socket (AM5/LGA1700)" /></div>
+        <div class="col-md-2"><input name="memoryType" class="form-control form-control-sm" placeholder="DDR4/DDR5" /></div>
+        <div class="col-md-2"><input name="wattageTdp" type="number" class="form-control form-control-sm" placeholder="Wattage (W)" value="65" /></div>
+        <div class="col-md-2"><input name="performanceScore" type="number" class="form-control form-control-sm" placeholder="Score (1-100)" value="80" /></div>
+        <div class="col-md-3"><input name="description" class="form-control form-control-sm" placeholder="Description" required /></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-cyber">Add Product</button></div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        new Chart(document.getElementById('revenueChart'), {
+            type: 'line',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthLabels)),
+                datasets: [{ label: 'Revenue (TND)', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyRevenue)), borderColor: '#4f46e5', tension: 0.3 }]
+            }
+        });
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProductNames)),
+                datasets: [{ label: 'Units Sold', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopProductSales)), backgroundColor: '#00f5d4' }]
+            }
+        });
+
+        storeConnection.on('ReceiveNewOrder', (orderNumber, customerName, totalAmount) => {
+            showToast('New Order!', `${orderNumber} by ${customerName} (${totalAmount.toFixed(2)} TND)`, 'bg-info text-dark');
+        });
+        storeConnection.on('ReceiveLowStockAlert', (productName, qty) => {
+            showToast('Low Stock Alert', `${productName} has only ${qty} left!`, 'bg-danger');
+        });
+    </script>
+}

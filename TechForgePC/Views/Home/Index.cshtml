@@ -1,0 +1,63 @@
+﻿@model List<TechForgePC.Models.Product>
+@{
+    ViewData["Title"] = "Home";
+    var categories = ViewBag.Categories as List<TechForgePC.Models.Category> ?? new();
+}
+
+<div class="p-5 mb-4 rounded-4 text-white" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #0f172a 100%);">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-info text-dark mb-2">ISIMG 2 FIGL — ASP.NET Core MVC</span>
+            <h1 class="display-5 fw-bold">Build Your Dream PC With Zero Bottlenecks</h1>
+            <p class="lead opacity-75">Explore top-tier CPUs, GPUs, DDR5 memory, and test real-time hardware compatibility in our interactive PC Builder.</p>
+            <div class="d-flex gap-3 mt-3">
+                <a asp-controller="PCBuilder" asp-action="Index" class="btn btn-cyber btn-lg"><i class="bi bi-tools me-2"></i>Launch PC Builder</a>
+                <a asp-controller="Products" asp-action="Index" class="btn btn-outline-light btn-lg">Browse Catalog</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4 class="fw-bold mb-3">Shop by Category</h4>
+<div class="row g-3 mb-5">
+    @foreach (var cat in categories)
+    {
+        <div class="col-6 col-md-3">
+            <a asp-controller="Products" asp-action="Index" asp-route-categoryId="@cat.Id" class="text-decoration-none">
+                <div class="card cyber-card p-3 text-center h-100">
+                    <i class="bi @cat.IconClass fs-2 mb-2" style="color: var(--tf-accent);"></i>
+                    <h6 class="fw-bold mb-1">@cat.Name</h6>
+                    <small class="text-muted">@cat.Description</small>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<h4 class="fw-bold mb-3">Featured Hardware</h4>
+<div class="row g-4">
+    @foreach (var p in Model)
+    {
+        <div class="col-md-3">
+            <div class="card cyber-card h-100">
+                <img src="@p.ImageUrl" class="card-img-top" alt="@p.Name" style="height: 180px; object-fit: cover;">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <small class="text-muted">@p.Brand</small>
+                        <span id="stock-badge-@p.Id" class="badge @(p.StockQuantity <= 3 ? "bg-danger" : "bg-success")">
+                            @(p.StockQuantity <= 3 ? $"Only {p.StockQuantity} left!" : $"{p.StockQuantity} in stock")
+                        </span>
+                    </div>
+                    <h6 class="card-title fw-bold">@p.Name</h6>
+                    <div class="mt-auto pt-2">
+                        <div class="fw-bold fs-5 mb-2" style="color: var(--tf-accent);">@p.Price.ToString("N2") TND</div>
+                        <div class="d-flex gap-2">
+                            <a asp-controller="Products" asp-action="Details" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary flex-grow-1">Details</a>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleCompare(@p.Id)" title="Compare"><i class="bi bi-columns-gap"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
