@@ -16,9 +16,9 @@ TechForge PC is a full-stack **PC Hardware & Components E-Commerce Web Applicati
 
 ### PC Engineering & Real-Time Features
 - **Interactive PC Builder (`/PCBuilder`):** Step-by-step configurator (`CPU → Motherboard → RAM → GPU → Storage → PSU → Case`) with real-time `CompatibilityService` validation (Socket, DDR4/DDR5, Form Factor, PSU +20% headroom), Bottleneck & FPS Estimator, and shareable builds (`/Build/Details/{shareCode}`).
-- **Real-Time SignalR (`StoreHub`):** Live low-stock badges, navbar notification bell, and real-time order status updates (`Pending → Preparing → Shipped → Delivered → Cancelled`).
+- **Real-Time SignalR (`StoreHub`):** Live stock badges, admin alerts for new orders and low stock (`Admins` group), and private customer navbar notification bell (`user-{userId}` group) for order status updates (`Pending → Preparing → Shipped → Delivered → Cancelled`).
 - **Background Worker (`UnpaidOrderCleanupService`):** Automatically cancels unpaid orders older than 24 hours and restores reserved stock.
-- **Admin Dashboard (`/Admin`):** Protected by `[Authorize(Roles = "Admin")]` with **Chart.js** analytics, inline inventory management, product creation, and order status management (restoring stock on cancellation).
+- **Admin Dashboard (`/Admin`):** Protected by `[Authorize(Roles = "Admin")]` with **Chart.js** analytics, full product CRUD (create, modal edit, inline stock updates, delete), promo code creation, and order status management (restoring stock on cancellation).
 - **UI/UX:** Persistent Dark Mode / "Cyber Gamer" theme toggle and Side-by-Side Spec Comparison Drawer (up to 3 parts).
 
 ---

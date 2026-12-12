@@ -109,6 +109,7 @@ classDiagram
         +int DiscountPercent
         +bool IsActive
         +decimal MinimumOrderAmount
+        +DateTime? ExpiryDate
     }
 
     Category "1" --> "0..*" Product : contains
