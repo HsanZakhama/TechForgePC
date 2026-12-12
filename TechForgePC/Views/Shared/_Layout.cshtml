@@ -29,7 +29,7 @@
                         }
                     </ul>
                     <div class="d-flex align-items-center gap-2">
-                        @if (!User.IsInRole("Admin"))
+                        @if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
                         {
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-outline-secondary position-relative" type="button" id="notifBellBtn" data-bs-toggle="dropdown" aria-expanded="false" onclick="clearNotifBadge()" title="Notifications">
@@ -176,46 +176,6 @@
         }
         updateCompareUI();
 
-        // SignalR Live Stock & Order Notifications (persisted in localStorage)
-        let savedNotifs = JSON.parse(localStorage.getItem('tf-notifs') || '[]');
-        let notifCount = parseInt(localStorage.getItem('tf-notif-unread') || '0');
-
-        function renderNotifs() {
-            const badge = document.getElementById('notifBadge');
-            const list = document.getElementById('notifList');
-            if (badge) {
-                badge.textContent = notifCount;
-                badge.classList.toggle('d-none', notifCount === 0);
-            }
-            if (list) {
-                if (savedNotifs.length === 0) {
-                    list.innerHTML = '<li class="text-muted small text-center py-2" id="notifEmpty">No new notifications</li>';
-                } else {
-                    list.innerHTML = savedNotifs.map(n =>
-                        `<li class="border-bottom py-2 small"><strong class="d-block">${n.title}</strong><span class="text-muted">${n.message}</span></li>`
-                    ).join('');
-                }
-            }
-        }
-
-        function clearNotifBadge() {
-            notifCount = 0;
-            localStorage.setItem('tf-notif-unread', '0');
-            renderNotifs();
-        }
-
-        function addNotification(title, message, bgClass = 'bg-primary') {
-            savedNotifs.unshift({ title, message });
-            if (savedNotifs.length > 15) savedNotifs.pop();
-            notifCount++;
-            localStorage.setItem('tf-notifs', JSON.stringify(savedNotifs));
-            localStorage.setItem('tf-notif-unread', notifCount.toString());
-            renderNotifs();
-            showToast(title, message, bgClass);
-        }
-
-        renderNotifs();
-
         function showToast(title, message, bgClass = 'bg-primary') {
             const container = document.getElementById('toastContainer');
             const id = 'toast-' + Date.now();
@@ -229,7 +189,12 @@
             setTimeout(() => document.getElementById(id)?.remove(), 6000);
         }
 
+        const isAuthenticated = @(User.Identity?.IsAuthenticated == true ? "true" : "false");
+        const isAdmin = @(User.IsInRole("Admin") ? "true" : "false");
+        const currentUserKey = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(User.Identity?.Name ?? ""));
+
         const storeConnection = new signalR.HubConnectionBuilder().withUrl('/storeHub').withAutomaticReconnect().build();
+
         storeConnection.on('ReceiveStockUpdate', (productId, newStock) => {
             const badge = document.getElementById(`stock-badge-${productId}`);
             if (badge) {
@@ -237,20 +202,64 @@
                 badge.className = newStock <= 3 ? 'badge bg-danger' : 'badge bg-success';
             }
         });
-        storeConnection.on('ReceiveOrderStatusUpdate', (orderNumber, newStatus) => {
-            addNotification('Order Update', `Order ${orderNumber} is now ${newStatus}`, 'bg-success');
-        });
-        @if (User.IsInRole("Admin"))
-        {
-            <text>
+
+        if (isAuthenticated && !isAdmin) {
+            const notifStorageKey = `tf-notifs-${currentUserKey}`;
+            const notifUnreadKey = `tf-notif-unread-${currentUserKey}`;
+
+            let savedNotifs = JSON.parse(localStorage.getItem(notifStorageKey) || '[]');
+            let notifCount = parseInt(localStorage.getItem(notifUnreadKey) || '0');
+
+            function renderNotifs() {
+                const badge = document.getElementById('notifBadge');
+                const list = document.getElementById('notifList');
+                if (badge) {
+                    badge.textContent = notifCount;
+                    badge.classList.toggle('d-none', notifCount === 0);
+                }
+                if (list) {
+                    if (savedNotifs.length === 0) {
+                        list.innerHTML = '<li class="text-muted small text-center py-2" id="notifEmpty">No new notifications</li>';
+                    } else {
+                        list.innerHTML = savedNotifs.map(n =>
+                            `<li class="border-bottom py-2 small"><strong class="d-block">${n.title}</strong><span class="text-muted">${n.message}</span></li>`
+                        ).join('');
+                    }
+                }
+            }
+
+            window.clearNotifBadge = function () {
+                notifCount = 0;
+                localStorage.setItem(notifUnreadKey, '0');
+                renderNotifs();
+            };
+
+            function addNotification(title, message, bgClass = 'bg-primary') {
+                savedNotifs.unshift({ title, message });
+                if (savedNotifs.length > 15) savedNotifs.pop();
+                notifCount++;
+                localStorage.setItem(notifStorageKey, JSON.stringify(savedNotifs));
+                localStorage.setItem(notifUnreadKey, notifCount.toString());
+                renderNotifs();
+                showToast(title, message, bgClass);
+            }
+
+            renderNotifs();
+
+            storeConnection.on('ReceiveOrderStatusUpdate', (orderNumber, newStatus) => {
+                addNotification('Order Update', `Order ${orderNumber} is now ${newStatus}`, 'bg-success');
+            });
+        }
+
+        if (isAdmin) {
             storeConnection.on('ReceiveNewOrder', (orderNumber, customerName, totalAmount) => {
-                addNotification('New Order!', `${orderNumber} by ${customerName} (${totalAmount.toFixed(2)} TND)`, 'bg-info text-dark');
+                showToast('New Order!', `${orderNumber} by ${customerName} (${totalAmount.toFixed(2)} TND)`, 'bg-info text-dark');
             });
             storeConnection.on('ReceiveLowStockAlert', (productName, qty) => {
-                addNotification('Low Stock Alert', `${productName} has only ${qty} left!`, 'bg-danger');
+                showToast('Low Stock Alert', `${productName} has only ${qty} left!`, 'bg-danger');
             });
-            </text>
         }
+
         storeConnection.start().catch(err => console.error(err));
     </script>
     @await RenderSectionAsync("Scripts", required: false)

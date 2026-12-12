@@ -68,7 +68,12 @@ namespace TechForgePC.Controllers
 
                 order.Status = status;
                 await _db.SaveChangesAsync();
-                await _hub.Clients.All.SendAsync("ReceiveOrderStatusUpdate", order.OrderNumber, status.ToString());
+
+                if (!string.IsNullOrEmpty(order.UserId))
+                {
+                    await _hub.Clients.Group($"user-{order.UserId}").SendAsync("ReceiveOrderStatusUpdate", order.OrderNumber, status.ToString());
+                }
+
                 TempData["Success"] = $"Order {order.OrderNumber} updated to {status}.";
             }
             return RedirectToAction(nameof(Index));
@@ -96,6 +101,54 @@ namespace TechForgePC.Controllers
             _db.Products.Add(product);
             await _db.SaveChangesAsync();
             TempData["Success"] = $"Product '{name}' created.";
+            return RedirectToAction(nameof(Index));
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditProduct(
+            int id,
+            string name,
+            string brand,
+            int categoryId,
+            decimal price,
+            int stockQuantity,
+            string? description,
+            string? socket,
+            string? memoryType,
+            int wattageTdp,
+            int performanceScore)
+        {
+            var product = await _db.Products
+                .Include(p => p.Specification)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (product == null)
+            {
+                TempData["Error"] = "Product not found.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            product.Name = name;
+            product.Brand = brand;
+            product.CategoryId = categoryId;
+            product.Price = price;
+            product.StockQuantity = Math.Max(0, stockQuantity);
+            product.Description = description ?? "";
+
+            if (product.Specification == null)
+            {
+                product.Specification = new ProductSpecification();
+            }
+
+            product.Specification.Socket = socket;
+            product.Specification.MemoryType = memoryType;
+            product.Specification.WattageTDP = wattageTdp;
+            product.Specification.PerformanceScore = performanceScore;
+
+            await _db.SaveChangesAsync();
+            await _hub.Clients.All.SendAsync("ReceiveStockUpdate", product.Id, product.StockQuantity);
+
+            TempData["Success"] = $"Product '{product.Name}' updated.";
             return RedirectToAction(nameof(Index));
         }
 
