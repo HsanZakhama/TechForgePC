@@ -131,7 +131,7 @@ namespace TechForgePC.Controllers
                     await _hub.Clients.All.SendAsync("ReceiveStockUpdate", item.Product.Id, item.Product.StockQuantity);
                     if (item.Product.StockQuantity <= 3)
                     {
-                        await _hub.Clients.All.SendAsync("ReceiveLowStockAlert", item.Product.Name, item.Product.StockQuantity);
+                        await _hub.Clients.Group("Admins").SendAsync("ReceiveLowStockAlert", item.Product.Name, item.Product.StockQuantity);
                     }
                 }
             }
@@ -141,7 +141,7 @@ namespace TechForgePC.Controllers
             HttpContext.Session.Remove("PromoCode");
             await _db.SaveChangesAsync();
 
-            await _hub.Clients.All.SendAsync("ReceiveNewOrder", order.OrderNumber, order.CustomerName, order.TotalAmount);
+            await _hub.Clients.Group("Admins").SendAsync("ReceiveNewOrder", order.OrderNumber, order.CustomerName, order.TotalAmount);
 
             return RedirectToAction(nameof(Confirmation), new { orderNumber = order.OrderNumber });
         }

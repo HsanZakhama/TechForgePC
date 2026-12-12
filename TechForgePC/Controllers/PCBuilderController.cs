@@ -58,7 +58,7 @@ namespace TechForgePC.Controllers
         }
 
         [HttpPost, Authorize]
-        public async Task<IActionResult> SaveBuild(string buildName, int? cpuId, int? moboId, int? ramId, int? gpuId, int? storageId, int? psuId, int? caseId)
+        public async Task<IActionResult> SaveBuild(string? buildName, int? cpuId, int? moboId, int? ramId, int? gpuId, int? storageId, int? psuId, int? caseId)
         {
             var slots = new Dictionary<string, int?>
             {
@@ -72,6 +72,12 @@ namespace TechForgePC.Controllers
             };
 
             var ids = slots.Values.Where(v => v.HasValue).Select(v => v!.Value).ToList();
+            if (ids.Count == 0)
+            {
+                TempData["Error"] = "Please select at least one component before saving your build.";
+                return RedirectToAction(nameof(Index));
+            }
+
             var parts = await _db.Products.Include(p => p.Specification).Where(p => ids.Contains(p.Id)).ToDictionaryAsync(p => p.Id);
             Product? Get(int? id) => id.HasValue && parts.TryGetValue(id.Value, out var p) ? p : null;
 
@@ -94,7 +100,7 @@ namespace TechForgePC.Controllers
             _db.SavedBuilds.Add(build);
             await _db.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Details), "Build", new { shareCode = build.ShareCode });
+            return RedirectToAction(nameof(Details), "PCBuilder", new { shareCode = build.ShareCode });
         }
 
         [HttpGet("/Build/Details/{shareCode}")]
